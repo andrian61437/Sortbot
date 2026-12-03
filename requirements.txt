@@ -1,0 +1,9 @@
+flask>=3.0.0
+opencv-python-headless>=4.9.0
+numpy>=1.26.0
+pyserial>=3.5
+pillow>=10.2.0
+# On Raspberry Pi 4 (Bookworm/Bullseye ARM64), install tflite-runtime inside .venv:
+#   .venv/bin/pip install tflite-runtime
+# For model training on a workstation/Colab (edge_ai/train_tflite_model.py):
+#   .venv/bin/pip install tensorflow>=2.16.0

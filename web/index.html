@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SortBot — Smart Waste Segregation Monitor</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- ==================== AUTHENTICATION SHELL (FIGURES 15-18) ==================== -->
+  <main id="auth-shell" class="auth-shell">
+    <!-- LOGIN CARD (Figure 18.0) -->
+    <section id="view-login" class="auth-card">
+      <div class="auth-logo-badge" aria-hidden="true">♻️</div>
+      <h1 class="auth-brand">Sort<span>Bot</span></h1>
+      <p class="auth-subtitle">Admin Control Panel</p>
+
+      <form id="login-form" class="auth-form">
+        <label class="field-label" for="login-username">Username or Email</label>
+        <div class="input-wrap">
+          <span class="input-icon">✉️</span>
+          <input id="login-username" type="text" value="admin" placeholder="admin or admin@sortbot.com" required autocomplete="username" />
+        </div>
+
+        <label class="field-label" for="login-password">Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input id="login-password" type="password" value="admin123" placeholder="Enter password" required autocomplete="current-password" />
+          <button type="button" id="toggle-login-pw" class="icon-btn" title="Show or hide password">👁️</button>
+        </div>
+
+        <div class="auth-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="login-remember" checked />
+            <span>Remember me</span>
+          </label>
+          <button type="button" id="btn-goto-forgot" class="text-link">Forgot password?</button>
+        </div>
+
+        <div id="login-error" class="form-error hidden"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">➜ Sign In</button>
+      </form>
+
+      <div class="demo-credentials-pill">
+        Default Admin: <strong>admin</strong> (or <strong>admin@sortbot.com</strong>) &nbsp;·&nbsp; Password: <strong>admin123</strong>
+      </div>
+
+      <p class="auth-footer">
+        Secure Admin Access<br />
+        v2.0 · SortBot Smart Waste Segregation System
+      </p>
+    </section>
+
+    <!-- RESET PASSWORD CARD (Figures 15.0, 16.0, 17.0) -->
+    <section id="view-reset" class="auth-card hidden">
+      <div class="auth-logo-badge key-badge" aria-hidden="true">🔑</div>
+      <h1 class="auth-brand">Reset <span>Password</span></h1>
+      <p class="auth-subtitle">We'll send you a verification code</p>
+
+      <!-- 3-Step Indicator -->
+      <div class="stepper" aria-label="Password reset steps">
+        <div id="step-dot-1" class="step-dot active">1</div>
+        <div id="step-line-1" class="step-line"></div>
+        <div id="step-dot-2" class="step-dot">2</div>
+        <div id="step-line-2" class="step-line"></div>
+        <div id="step-dot-3" class="step-dot">3</div>
+      </div>
+
+      <!-- STEP 1: Email Verification (Figure 15.0) -->
+      <form id="reset-step1-form" class="auth-form">
+        <h2 class="step-heading">Enter your email</h2>
+        <p class="step-desc">We'll send a verification code to your registered email address.</p>
+
+        <label class="field-label" for="reset-email">Email Address</label>
+        <div class="input-wrap">
+          <span class="input-icon">✉️</span>
+          <input id="reset-email" type="email" value="admin@sortbot.com" placeholder="admin@sortbot.com" required />
+        </div>
+
+        <div id="reset-error-1" class="form-error hidden"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">✈️ Send Verification Code</button>
+        <button type="button" class="btn btn-secondary btn-block btn-back-login">← Back to Login</button>
+      </form>
+
+      <!-- STEP 2: 6-Digit Code Verification (Figure 16.0) -->
+      <form id="reset-step2-form" class="auth-form hidden">
+        <h2 class="step-heading">Enter verification code</h2>
+        <p class="step-desc">Enter the 6-digit code sent to your email.</p>
+
+        <div id="local-otp-banner" class="otp-demo-banner hidden"></div>
+
+        <div class="otp-grid" id="otp-inputs">
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 1" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 2" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 3" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 4" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 5" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 6" />
+        </div>
+
+        <p class="resend-line">
+          <span id="resend-timer">Resend in 20s</span>
+          <button type="button" id="btn-resend-otp" class="text-link hidden">Resend code now</button>
+        </p>
+
+        <div id="reset-error-2" class="form-error hidden"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">✓ Verify Code</button>
+        <button type="button" id="btn-back-step1" class="btn btn-secondary btn-block">← Back</button>
+      </form>
+
+      <!-- STEP 3: New Password (Figure 17.0) -->
+      <form id="reset-step3-form" class="auth-form hidden">
+        <h2 class="step-heading">Create new password</h2>
+        <p class="step-desc">Choose a strong password for your account.</p>
+
+        <label class="field-label" for="reset-new-pw">New Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input id="reset-new-pw" type="password" placeholder="Enter new password" minlength="6" required />
+        </div>
+
+        <label class="field-label" for="reset-confirm-pw">Confirm Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input id="reset-confirm-pw" type="password" placeholder="Confirm new password" minlength="6" required />
+        </div>
+
+        <div id="reset-error-3" class="form-error hidden"></div>
+
+        <button type="submit" class="btn btn-primary btn-block">🔑 Reset Password</button>
+        <button type="button" class="btn btn-secondary btn-block btn-back-login">← Back to Login</button>
+      </form>
+
+      <p class="auth-footer">
+        Secure Password Reset<br />
+        v2.0 · SortBot Smart Waste Segregation System
+      </p>
+    </section>
+  </main>
+
+  <!-- ==================== MAIN DASHBOARD SHELL (FIGURES 19-22) ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button id="btn-menu" class="topbar-icon-btn" title="System menu" aria-label="Menu">☰</button>
+          <span class="topbar-brand">SortBot</span>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-refresh" class="topbar-icon-btn" title="Refresh telemetry" aria-label="Refresh">↻</button>
+          <button id="btn-avatar" class="avatar-pill" title="Admin account">JG</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Slide-Down Quick Menu -->
+    <div id="quick-drawer" class="quick-drawer hidden">
+      <div class="drawer-inner">
+        <div class="drawer-user">
+          <strong id="drawer-admin-name">Jay Gaspar</strong>
+          <span id="drawer-admin-email">admin@sortbot.com</span>
+        </div>
+        <div class="drawer-actions">
+          <button id="btn-reset-demo" class="btn btn-secondary btn-sm">↺ Reset Demo Baseline</button>
+          <button id="btn-logout" class="btn btn-danger btn-sm">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Viewport Container -->
+    <main class="viewport">
+      <!-- ==================== TAB 1: MONITOR (Figure 19) ==================== -->
+      <section id="tab-monitor" class="tab-page">
+        <div class="card hero-card">
+          <div class="unit-pill-row">
+            <span class="location-pill">📍 <span id="unit-location">Building A · 2nd Floor · Indoor Unit #01</span></span>
+            <span id="power-badge" class="power-pill">⚡ AC Mains</span>
+          </div>
+          <h2 class="section-title">SORTBOT MONITOR</h2>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div id="kpi-sorted" class="kpi-val text-green">247</div>
+              <div class="kpi-lbl">Sorted Today</div>
+            </div>
+            <div class="kpi-box">
+              <div id="kpi-accuracy" class="kpi-val text-blue">91%</div>
+              <div class="kpi-lbl">Accuracy</div>
+            </div>
+            <div class="kpi-box">
+              <div id="kpi-avg-sort" class="kpi-val text-orange">3.2s</div>
+              <div class="kpi-lbl">Avg Sort</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1-Axis Claw-Machine Drop Carriage + Sensor Fusion Simulator -->
+        <div class="card sim-card">
+          <div class="card-header-row">
+            <h3 class="card-title">🏗️ Live 1-Axis Drop Carriage Simulator</h3>
+            <span class="chip-muted">1-Axis Rail + 1 Servo + WS2812B</span>
+          </div>
+          <p class="card-subtext">
+            Test waste intake, anti-spoofing sensor fusion, 1-axis linear gantry travel, <code>MG996R</code> trapdoor drop, and auto-return to Home:
+          </p>
+
+          <!-- Visual 1-Axis Overhead Gantry Rail -->
+          <div class="conveyor-visual" id="conveyor-visual">
+            <div class="conveyor-belt-line">
+              <div id="conveyor-token" class="conveyor-token">🏗️📦</div>
+            </div>
+            <div class="conveyor-stations">
+              <span class="station-tag active-station" data-station="Intake">🏠 Chute</span>
+              <span class="station-tag" data-station="Recyclable">♻️ Recyc</span>
+              <span class="station-tag" data-station="Biodegradable">🌱 Bio</span>
+              <span class="station-tag" data-station="Residual">🗑️ Resid</span>
+              <span class="station-tag" data-station="Exception">⚠️ Excep</span>
+            </div>
+          </div>
+
+          <div id="sim-result-banner" class="sim-result hidden"></div>
+
+          <div class="sim-btn-grid">
+            <button class="sim-btn" data-preset="aluminum_can">🥫 Aluminum Can</button>
+            <button class="sim-btn" data-preset="pet_bottle">🍼 PET Bottle</button>
+            <button class="sim-btn" data-preset="banana_peel">🍌 Banana Peel</button>
+            <button class="sim-btn" data-preset="styrofoam_cup">🥡 Styrofoam</button>
+            <button class="sim-btn sim-btn-warn" data-preset="shiny_wrapper_spoof">✨ Shiny Foil Spoof</button>
+            <button class="sim-btn sim-btn-info" data-preset="crushed_painted_can">🔩 Painted Metal Can</button>
+            <button class="sim-btn sim-btn-danger" data-preset="battery_hazard">🔋 AA Battery (Hazard)</button>
+          </div>
+        </div>
+
+        <!-- Active Alerts (Figure 19) -->
+        <div class="card">
+          <div class="card-header-row">
+            <h3 class="card-title">🔔 Active Alerts</h3>
+            <span id="alerts-pending-badge" class="pending-pill">2 pending</span>
+          </div>
+          <div id="alerts-container" class="alerts-stack"></div>
+        </div>
+
+        <!-- Bin Capacity (Figure 19) -->
+        <div class="card">
+          <div class="card-header-row">
+            <h3 class="card-title">📊 Bin Capacity</h3>
+            <span class="chip-muted">WS2812B Synced</span>
+          </div>
+          <div id="bins-container" class="bins-stack"></div>
+        </div>
+
+        <!-- Recent Sensor Fusion Feed -->
+        <div class="card">
+          <div class="card-header-row">
+            <h3 class="card-title">🕒 Recent Classifications</h3>
+            <span class="chip-muted">SQLite Live Log</span>
+          </div>
+          <div id="recent-sorts-list" class="recent-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: REPORTS (Figure 20) ==================== -->
+      <section id="tab-reports" class="tab-page hidden">
+        <div class="card">
+          <h2 class="card-title-lg">📄 Data &amp; Reports</h2>
+          <p class="card-subtext">
+            Export classification logs, capacity history, and system events for administrative reporting.
+          </p>
+
+          <div class="report-block">
+            <div class="report-section-label">📊 Weekly Summary Report</div>
+            <div class="report-item-box">
+              <div>
+                <div class="report-main-title">Current 7-Day Cycle</div>
+                <div class="report-sub">Performance, capacity &amp; recycling overview</div>
+              </div>
+              <button id="btn-download-weekly" class="btn-soft-green">Download</button>
+            </div>
+          </div>
+
+          <div class="report-block">
+            <div class="report-section-label">📋 Raw Classification Logs</div>
+            <div class="report-item-box">
+              <div>
+                <div class="report-main-title"><span id="report-class-count">247</span> records</div>
+                <div class="report-sub">CSV format · All classifications &amp; fusion rules</div>
+              </div>
+              <a href="/api/reports/classifications.csv" class="btn-soft-green" download>Export CSV</a>
+            </div>
+          </div>
+
+          <div class="report-block">
+            <div class="report-section-label">⚙️ System Event History</div>
+            <div class="report-item-box">
+              <div>
+                <div class="report-main-title"><span id="report-event-count">6</span> events</div>
+                <div class="report-sub">JSON format · System &amp; alert handling logs</div>
+              </div>
+              <a href="/api/reports/events.json" class="btn-soft-green" download>Export JSON</a>
+            </div>
+          </div>
+
+          <button id="btn-full-report" class="btn btn-primary btn-block mt-16">
+            📑 Generate Full Report
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: INSIGHTS (Figure 21) ==================== -->
+      <section id="tab-insights" class="tab-page hidden">
+        <!-- Smart Collection Tip Dark Banner -->
+        <div class="tip-banner">
+          <div class="tip-eyebrow">💡 Smart Collection Tip</div>
+          <h2 class="tip-headline" id="insight-tip-title">
+            Biodegradable &amp; Residual fill fastest during weekday peaks.
+          </h2>
+          <p class="tip-body">
+            Consider scheduling extra midday collections or positioning the external Overflow Unit beside Unit #01.
+          </p>
+          <div class="tip-btn-row">
+            <button id="btn-view-schedule" class="btn btn-primary btn-sm">📅 View Schedule</button>
+            <button id="btn-optimize-route" class="btn-dark-outline btn-sm">🗺️ Optimize Route</button>
+          </div>
+          <div id="schedule-drawer" class="schedule-drawer hidden"></div>
+        </div>
+
+        <!-- System Health (Figure 21) -->
+        <div class="card">
+          <h3 class="card-title">🎛️ System Health</h3>
+          <div id="health-grid" class="health-grid"></div>
+        </div>
+
+        <!-- Weekly Breakdown (Figure 21) -->
+        <div class="card">
+          <h3 class="card-title">🥧 Weekly Breakdown</h3>
+          <div class="breakdown-row">
+            <div class="breakdown-col">
+              <div id="wk-recyclable" class="breakdown-num text-green">142</div>
+              <div class="breakdown-lbl">Recyclable</div>
+            </div>
+            <div class="breakdown-col">
+              <div id="wk-biodegradable" class="breakdown-num text-orange">98</div>
+              <div class="breakdown-lbl">Biodegradable</div>
+            </div>
+            <div class="breakdown-col">
+              <div id="wk-residual" class="breakdown-num text-red">54</div>
+              <div class="breakdown-lbl">Residual</div>
+            </div>
+          </div>
+          <div class="breakdown-footer">
+            Total: <strong class="text-green"><span id="wk-total">294</span> items</strong>
+            &nbsp;·&nbsp; Rate: <strong class="text-blue"><span id="wk-rate">48.3%</span> recycled</strong>
+          </div>
+        </div>
+
+        <!-- Sorting Accuracy 7-Day Strip (Figure 21) -->
+        <div class="card">
+          <h3 class="card-title">🎯 Sorting Accuracy</h3>
+          <div id="accuracy-days" class="accuracy-strip"></div>
+          <div class="anomaly-banner">
+            ⚠️ <strong>Thursday dip detected (84%).</strong> Possible lighting degradation in afternoon hours. Internal 12V chute LED strip &amp; sensor recalibration recommended.
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS (Figure 22) ==================== -->
+      <section id="tab-settings" class="tab-page hidden">
+        <div class="card">
+          <h2 class="card-title-lg">⚙️ Settings</h2>
+          <p class="card-subtext">Manage your SortBot system preferences, profile, and configurations</p>
+
+          <div class="input-wrap search-wrap">
+            <span class="input-icon">🔍</span>
+            <input id="settings-search" type="search" placeholder="Search settings..." />
+          </div>
+
+          <div id="settings-accordion" class="settings-list">
+            <!-- 1. Profile Management -->
+            <details class="setting-item" data-keywords="profile account name email admin">
+              <summary class="setting-summary">
+                <span class="setting-icon bg-soft-green">👤</span>
+                <div class="setting-text">
+                  <strong>Profile Management</strong>
+                  <span>Your account details and preferences</span>
+                </div>
+                <span class="chevron">›</span>
+              </summary>
+              <div class="setting-body">
+                <label class="field-label">First Name</label>
+                <input id="prof-first" class="plain-input" type="text" value="Jay" />
+                <label class="field-label">Last Name</label>
+                <input id="prof-last" class="plain-input" type="text" value="Gaspar" />
+                <label class="field-label">Admin Email</label>
+                <input id="prof-email" class="plain-input" type="email" value="admin@sortbot.com" />
+                <button type="button" id="btn-save-profile" class="btn btn-primary btn-sm mt-8">Update Profile</button>
+              </div>
+            </details>
+
+            <!-- 2. System Preferences (Thresholds + Conveyor Travel) -->
+            <details class="setting-item" data-keywords="system preferences threshold conveyor servo confidence timeout" open>
+              <summary class="setting-summary">
+                <span class="setting-icon bg-soft-green">🎛️</span>
+                <div class="setting-text">
+                  <strong>System Preferences</strong>
+                  <span>Thresholds, conveyor timing &amp; AI confidence</span>
+                </div>
+                <span class="chevron">›</span>
+              </summary>
+              <div class="setting-body">
+                <div class="two-col-inputs">
+                  <div>
+                    <label class="field-label">Warning Fill (%)</label>
+                    <input id="set-warn-pct" class="plain-input" type="number" min="50" max="95" value="75" />
+                  </div>
+                  <div>
+                    <label class="field-label">Critical Fill (%)</label>
+                    <input id="set-crit-pct" class="plain-input" type="number" min="70" max="100" value="90" />
+                  </div>
+                </div>
+                <div class="two-col-inputs">
+                  <div>
+                    <label class="field-label">CNN Min Confidence</label>
+                    <input id="set-conf" class="plain-input" type="number" step="0.01" min="0.4" max="0.99" value="0.68" />
+                  </div>
+                  <div>
+                    <label class="field-label">Recyclable Belt (ms)</label>
+                    <input id="set-ms-recyc" class="plain-input" type="number" step="50" value="900" />
+                  </div>
+                </div>
+                <div class="two-col-inputs">
+                  <div>
+                    <label class="field-label">Biodegradable Belt (ms)</label>
+                    <input id="set-ms-bio" class="plain-input" type="number" step="50" value="1750" />
+                  </div>
+                  <div>
+                    <label class="field-label">Residual Belt (ms)</label>
+                    <input id="set-ms-resid" class="plain-input" type="number" step="50" value="2600" />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <!-- 3. Notifications -->
+            <details class="setting-item" data-keywords="notifications alerts sound overflow">
+              <summary class="setting-summary">
+                <span class="setting-icon bg-soft-blue">🔔</span>
+                <div class="setting-text">
+                  <strong>Notifications</strong>
+                  <span>Alert preferences and channels</span>
+                </div>
+                <span class="chevron">›</span>
+              </summary>
+              <div class="setting-body">
+                <label class="toggle-row">
+                  <span>Dashboard capacity alert banners</span>
+                  <input id="set-push" type="checkbox" checked />
+                </label>
+                <label class="toggle-row">
+                  <span>Auto-route to Overflow Unit when bin full</span>
+                  <input id="set-overflow" type="checkbox" checked />
+                </label>
+              </div>
+            </details>
+
+            <!-- 4. Security & Privacy -->
+            <details class="setting-item" data-keywords="security privacy password network access">
+              <summary class="setting-summary">
+                <span class="setting-icon bg-soft-red">🛡️</span>
+                <div class="setting-text">
+                  <strong>Security &amp; Privacy</strong>
+                  <span>Access control and data protection</span>
+                </div>
+                <span class="chevron">›</span>
+              </summary>
+              <div class="setting-body">
+                <p class="small-note">
+                  Passwords are stored in SQLite using <code>PBKDF2-SHA256</code> (100,000 iterations), combined with WPA2/WPA3 local Access Point isolation.
+                </p>
+              </div>
+            </details>
+
+            <!-- 5. Data Management -->
+            <details class="setting-item" data-keywords="data management backup export retention sqlite">
+              <summary class="setting-summary">
+                <span class="setting-icon bg-soft-purple">🗄️</span>
+                <div class="setting-text">
+                  <strong>Data Management</strong>
+                  <span>Backup, export, and retention</span>
+                </div>
+                <span class="chevron">›</span>
+              </summary>
+              <div class="setting-body">
+                <label class="field-label">Local SQLite Retention (Days)</label>
+                <input id="set-retention" class="plain-input" type="number" min="7" max="365" value="90" />
+              </div>
+            </details>
+
+            <!-- 6. Display & Appearance -->
+            <details class="setting-item" data-keywords="display appearance led brightness refresh">
+              <summary class="setting-summary">
+                <span class="setting-icon bg-soft-yellow">🎨</span>
+                <div class="setting-text">
+                  <strong>Display &amp; Appearance</strong>
+                  <span>WS2812B LED brightness &amp; live poll interval</span>
+                </div>
+                <span class="chevron">›</span>
+              </summary>
+              <div class="setting-body">
+                <div class="two-col-inputs">
+                  <div>
+                    <label class="field-label">WS2812B Brightness (%)</label>
+                    <input id="set-led-bright" class="plain-input" type="number" min="10" max="100" value="85" />
+                  </div>
+                  <div>
+                    <label class="field-label">Auto-Refresh (sec)</label>
+                    <input id="set-refresh-sec" class="plain-input" type="number" min="3" max="60" value="5" />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <!-- 7. Integrations -->
+            <details class="setting-item" data-keywords="integrations arduino uart serial wifi ap">
+              <summary class="setting-summary">
+                <span class="setting-icon bg-soft-green">🔌</span>
+                <div class="setting-text">
+                  <strong>Integrations</strong>
+                  <span>Arduino UART serial port &amp; Wireless AP</span>
+                </div>
+                <span class="chevron">›</span>
+              </summary>
+              <div class="setting-body">
+                <label class="field-label">Arduino UART Device Path</label>
+                <input id="set-serial-port" class="plain-input" type="text" value="/dev/ttyACM0" />
+                <label class="field-label">Wireless Access Point SSID</label>
+                <input id="set-ap-ssid" class="plain-input" type="text" value="SortBot-BuildingA-AP" />
+              </div>
+            </details>
+          </div>
+
+          <div class="settings-footer-btns">
+            <button id="btn-save-settings" class="btn btn-primary">💾 Save All Settings</button>
+            <button id="btn-reset-settings" class="btn btn-secondary">↺ Reset Defaults</button>
+            <button id="btn-export-settings" class="btn btn-blue">📤 Export</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar (Figures 19-22) -->
+    <nav class="bottom-nav" aria-label="Primary dashboard navigation">
+      <button class="nav-tab active" data-tab="monitor">
+        <span class="nav-icon">👁️</span>
+        <span class="nav-label">Monitor</span>
+      </button>
+      <button class="nav-tab" data-tab="reports">
+        <span class="nav-icon">📄</span>
+        <span class="nav-label">Reports</span>
+      </button>
+      <button class="nav-tab" data-tab="insights">
+        <span class="nav-icon-wrap">
+          <span class="nav-icon">💡</span>
+          <span id="nav-alert-badge" class="nav-badge">2</span>
+        </span>
+        <span class="nav-label">Insights</span>
+      </button>
+      <button class="nav-tab" data-tab="settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
